@@ -7,6 +7,12 @@ public class MobileJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, 
     [SerializeField] private RectTransform handle;
     private int? pointer;
 
+    public void Configure(RectTransform inputArea, RectTransform inputHandle)
+    {
+        area = inputArea;
+        handle = inputHandle;
+    }
+
     public void OnPointerDown(PointerEventData e)
     {
         if (pointer.HasValue) return;
