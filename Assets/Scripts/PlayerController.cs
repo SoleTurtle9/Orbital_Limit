@@ -65,7 +65,12 @@ public class PlayerController : MonoBehaviour
 
         shootTimer -= Time.deltaTime;
 
-        if (Input.GetKey(KeyCode.Space) && shootTimer <= 0f)
+        bool fireRequested = Input.GetKey(KeyCode.Space) ||
+            (!Application.isMobilePlatform && Input.GetMouseButton(0) &&
+             (UnityEngine.EventSystems.EventSystem.current == null ||
+              !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()));
+
+        if (fireRequested && shootTimer <= 0f)
         {
             Shoot();
             shootTimer = currentShootInterval;
