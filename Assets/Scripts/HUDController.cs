@@ -61,10 +61,13 @@ public class HUDController : MonoBehaviour
         SetupScoreText(hudRoot);
         CreateWaveText(hudRoot);
         CreateNotificationPanel(hudRoot);
-        OrbitalUI.Label("ControlsHint", hudRoot,
-            "W / S  ТЯГА     A / D  ПОВОРОТ     SPACE  ОГОНЬ     ESC  ПАУЗА",
-            17f, new Color(0.66f, 0.78f, 0.84f, 0.7f), new Vector2(940f, 32f),
-            new Vector2(0f, 24f), TextAlignmentOptions.Center, new Vector2(0.5f, 0f));
+        if (Application.isMobilePlatform)
+            MobileHUD.Create(hudRoot);
+        else
+            OrbitalUI.Label("ControlsHint", hudRoot,
+                "W / S  ТЯГА     A / D  ПОВОРОТ     SPACE / ЛКМ  ОГОНЬ     ESC  ПАУЗА",
+                17f, new Color(0.66f, 0.78f, 0.84f, 0.7f), new Vector2(1100f, 32f),
+                new Vector2(0f, 24f), TextAlignmentOptions.Center, new Vector2(0.5f, 0f));
         UpdateHealthUI();
         UpdateWaveUI();
         if (GameManager.Instance != null && GameManager.Instance.IsGameOver) Hide();
