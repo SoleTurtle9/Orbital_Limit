@@ -51,8 +51,9 @@ public class PlayerController : MonoBehaviour
         if (isDead)
             return;
 
-        thrustInput = Input.GetAxisRaw("Vertical");
-        rotationInput = Input.GetAxisRaw("Horizontal");
+        Vector2 movement = PlayerInputController.Movement;
+        thrustInput = movement.y;
+        rotationInput = movement.x;
 
         UpdateFireRateBoost();
         UpdateShooting();
@@ -65,10 +66,7 @@ public class PlayerController : MonoBehaviour
 
         shootTimer -= Time.deltaTime;
 
-        bool fireRequested = Input.GetKey(KeyCode.Space) ||
-            (!Application.isMobilePlatform && Input.GetMouseButton(0) &&
-             (UnityEngine.EventSystems.EventSystem.current == null ||
-              !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()));
+        bool fireRequested = PlayerInputController.FireRequested;
 
         if (fireRequested && shootTimer <= 0f)
         {
