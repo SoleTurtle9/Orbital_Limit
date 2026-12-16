@@ -86,8 +86,21 @@ public class PauseMenuController : MonoBehaviour
         settingsCard.SetActive(false);
     }
 
+    public void RequestPause()
+    {
+        if (rootPanel == null || isPaused ||
+            (GameManager.Instance != null && GameManager.Instance.IsGameOver)) return;
+        PauseGame();
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        if (paused && Application.isMobilePlatform) RequestPause();
+    }
+
     private void PauseGame()
     {
+        PlayerInputController.ResetTouch();
         isPaused = true;
         rootPanel.SetActive(true);
         rootPanel.transform.SetAsLastSibling();
@@ -99,6 +112,7 @@ public class PauseMenuController : MonoBehaviour
 
     private void ResumeGame()
     {
+        PlayerInputController.ResetTouch();
         isPaused = false;
         rootPanel.SetActive(false);
         Time.timeScale = 1f;
