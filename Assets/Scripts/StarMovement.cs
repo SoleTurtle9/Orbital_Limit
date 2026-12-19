@@ -13,18 +13,15 @@ public class StarMovement : MonoBehaviour
 
     private void Update()
     {
-        transform.Translate(
-            Vector2.down * speed * Time.deltaTime,
-            Space.World
-        );
+        Move(transform, speed, minY, Time.deltaTime);
+    }
 
-        if (transform.position.y < minY)
-        {
-            transform.position = new Vector3(
-                transform.position.x,
-                5f,
-                transform.position.z
-            );
-        }
+    internal static void Move(Transform target, float speed, float minY, float delta)
+    {
+        Vector3 position = target.position;
+        position.y -= speed * delta;
+        if (position.y < minY)
+            position.y = 5f;
+        target.position = position;
     }
 }

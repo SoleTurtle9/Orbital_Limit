@@ -13,6 +13,13 @@ public class GameManager : MonoBehaviour
 
     public bool IsGameOver { get; private set; }
 
+    internal VfxEffects.ExplosionPool Explosions { get; } = new();
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     private void Awake()
     {
         Instance = this;

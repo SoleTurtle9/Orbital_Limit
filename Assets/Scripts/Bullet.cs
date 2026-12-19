@@ -10,11 +10,13 @@ public class Bullet : MonoBehaviour
     [SerializeField] private GameObject hitEffectPrefab;
 
     private bool hasHit;
+    private Collider2D[] bulletColliders;
 
     private void Awake()
     {
+        bulletColliders = GetComponentsInChildren<Collider2D>();
         // Projectiles detect hits without pushing the ship or other rigid bodies.
-        foreach (Collider2D bulletCollider in GetComponentsInChildren<Collider2D>())
+        foreach (Collider2D bulletCollider in bulletColliders)
         {
             bulletCollider.isTrigger = true;
         }
@@ -22,8 +24,11 @@ public class Bullet : MonoBehaviour
 
     public void IgnoreOwnerCollisions(GameObject owner)
     {
-        Collider2D[] bulletColliders = GetComponentsInChildren<Collider2D>();
-        Collider2D[] ownerColliders = owner.GetComponentsInChildren<Collider2D>();
+        IgnoreColliders(owner.GetComponentsInChildren<Collider2D>());
+    }
+
+    internal void IgnoreColliders(Collider2D[] ownerColliders)
+    {
         foreach (Collider2D bulletCollider in bulletColliders)
         {
             foreach (Collider2D ownerCollider in ownerColliders)
@@ -34,14 +39,12 @@ public class Bullet : MonoBehaviour
     }
 
     private void Start()
-{
-    if (AudioManager.Instance != null)
     {
-        AudioManager.Instance.PlayLaser();
-    }
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayLaser();
 
-    Destroy(gameObject, lifetime);
-}
+        Destroy(gameObject, lifetime);
+    }
 
     private void Update()
     {
@@ -57,7 +60,7 @@ public class Bullet : MonoBehaviour
             return;
 
         hasHit = true;
-        foreach (Collider2D bulletCollider in GetComponentsInChildren<Collider2D>())
+        foreach (Collider2D bulletCollider in bulletColliders)
         {
             bulletCollider.enabled = false;
         }

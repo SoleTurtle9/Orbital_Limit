@@ -18,6 +18,10 @@ public class HUDController : MonoBehaviour
     private CanvasGroup notificationGroup;
     private Image healthFill;
     private Image healthIcon;
+    private Image healthIconVertical;
+    private int displayedHealth;
+    private int displayedMaxHealth;
+    private bool healthInitialized;
     private int displayedWave = -1;
     private Coroutine notificationRoutine;
     private RectTransform hudRoot;
@@ -38,6 +42,11 @@ public class HUDController : MonoBehaviour
     {
         if (sceneName != GameSceneName || FindFirstObjectByType<HUDController>() != null) return;
         new GameObject(HudObjectName).AddComponent<HUDController>();
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     private void Awake() => Instance = this;
@@ -95,7 +104,7 @@ public class HUDController : MonoBehaviour
 
         healthIcon = OrbitalUI.Block("HealthCross", panel.transform, new Vector2(16f, 5f),
             new Vector2(-146f, 24f), OrbitalUI.Green);
-        OrbitalUI.Block("CrossVertical", healthIcon.transform, new Vector2(5f, 16f), Vector2.zero, OrbitalUI.Green);
+        healthIconVertical = OrbitalUI.Block("CrossVertical", healthIcon.transform, new Vector2(5f, 16f), Vector2.zero, OrbitalUI.Green);
         var track = OrbitalUI.Block("HealthBarBackground", panel.transform, new Vector2(306f, 8f),
             new Vector2(0f, -22f), new Color(0.12f, 0.2f, 0.25f));
         healthFill = OrbitalUI.Block("HealthBarFill", track.transform, Vector2.zero, Vector2.zero, OrbitalUI.Green);
@@ -195,13 +204,19 @@ public class HUDController : MonoBehaviour
     private void UpdateHealthUI()
     {
         if (player == null || healthValueText == null || healthFill == null) return;
-        float percent = player.MaxHealth > 0 ? (float)player.CurrentHealth / player.MaxHealth : 0f;
-        healthValueText.text = player.CurrentHealth + " / " + player.MaxHealth;
+        if (healthInitialized && displayedHealth == player.CurrentHealth && displayedMaxHealth == player.MaxHealth)
+            return;
+
+        displayedHealth = player.CurrentHealth;
+        displayedMaxHealth = player.MaxHealth;
+        healthInitialized = true;
+        float percent = displayedMaxHealth > 0 ? (float)displayedHealth / displayedMaxHealth : 0f;
+        healthValueText.text = displayedHealth + " / " + displayedMaxHealth;
         healthFill.rectTransform.anchorMax = new Vector2(percent, 1f);
         Color color = percent > 0.5f ? OrbitalUI.Green : percent > 0.25f ? OrbitalUI.Gold : OrbitalUI.Red;
         healthFill.color = color;
         healthIcon.color = color;
-        healthIcon.transform.GetChild(0).GetComponent<Image>().color = color;
+        healthIconVertical.color = color;
     }
 
     private void UpdateWaveUI()

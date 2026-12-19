@@ -191,6 +191,8 @@ public static class OrbitalUI
             PlayerPrefs.Save();
             if (key == "MusicVolume" && AudioManager.Instance != null)
                 AudioManager.Instance.SetMusicVolume(value);
+            else if (key == "SfxVolume" && AudioManager.Instance != null)
+                AudioManager.Instance.SetSfxVolume(value);
             percent.text = Mathf.RoundToInt(value * 100f) + "%";
         });
     }

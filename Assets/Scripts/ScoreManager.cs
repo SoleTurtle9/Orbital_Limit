@@ -9,6 +9,11 @@ public class ScoreManager : MonoBehaviour
 
     private int score = 0;
 
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     private void Awake()
     {
         Instance = this;

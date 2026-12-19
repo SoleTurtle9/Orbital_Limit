@@ -25,6 +25,8 @@ namespace OrbitalLimit.Tests.PlayMode
         private Component bonusSpawner;
         private int originalHighScore;
         private bool hadHighScore;
+        private bool hadSfxVolume;
+        private float originalSfxVolume;
         private bool hadMusicVolume;
         private float originalMusicVolume;
         private readonly List<string> fontWarnings = new List<string>();
@@ -34,6 +36,8 @@ namespace OrbitalLimit.Tests.PlayMode
         {
             hadHighScore = PlayerPrefs.HasKey("HighScore");
             originalHighScore = PlayerPrefs.GetInt("HighScore", 0);
+            hadSfxVolume = PlayerPrefs.HasKey("SfxVolume");
+            originalSfxVolume = PlayerPrefs.GetFloat("SfxVolume", 1f);
             hadMusicVolume = PlayerPrefs.HasKey("MusicVolume");
             originalMusicVolume = PlayerPrefs.GetFloat("MusicVolume", 1f);
             Application.logMessageReceived += CaptureFontWarnings;
@@ -74,6 +78,8 @@ namespace OrbitalLimit.Tests.PlayMode
             Application.logMessageReceived -= CaptureFontWarnings;
             if (hadHighScore) PlayerPrefs.SetInt("HighScore", originalHighScore);
             else PlayerPrefs.DeleteKey("HighScore");
+            if (hadSfxVolume) PlayerPrefs.SetFloat("SfxVolume", originalSfxVolume);
+            else PlayerPrefs.DeleteKey("SfxVolume");
             if (hadMusicVolume) PlayerPrefs.SetFloat("MusicVolume", originalMusicVolume);
             else PlayerPrefs.DeleteKey("MusicVolume");
             PlayerPrefs.Save();
@@ -277,6 +283,61 @@ namespace OrbitalLimit.Tests.PlayMode
             Assert.That(Text(Field<Component>(hud, "healthValueText")), Does.Contain("50 / 100"));
         }
 
+        [UnityTest]
+        public IEnumerator HealthDisplay_RefreshesAfterHealingAndMaxHealthChange()
+        {
+            Component label = Field<Component>(hud, "healthValueText");
+            Invoke(player, "TakeDamage", 30);
+            yield return null;
+            Assert.That(Text(label), Does.Contain("70 / 100"));
+            Invoke(player, "RestoreHealth", 10);
+            yield return null;
+            Assert.That(Text(label), Does.Contain("80 / 100"));
+            SetField(player, "maxHealth", 120);
+            yield return null;
+            Assert.That(Text(label), Does.Contain("80 / 120"));
+        }
+
+        [UnityTest]
+        public IEnumerator StarField_WrapsAndFreezesDuringPause()
+        {
+            Component field = Find("StarField");
+            Assert.That(field.transform.childCount, Is.EqualTo(Field<int>(field, "starCount")));
+            Transform star = field.transform.GetChild(0);
+            star.position = new Vector3(1f, Field<float>(field, "minY") - 1f, 0f);
+            yield return null;
+            Assert.That(star.position.y, Is.EqualTo(5f).Within(0.001f));
+            Time.timeScale = 0f;
+            yield return null;
+            Vector3 frozen = star.position;
+            yield return null;
+            Assert.That(star.position, Is.EqualTo(frozen));
+            Time.timeScale = 1f;
+        }
+
+        [UnityTest]
+        public IEnumerator Explosions_OverlapThenReuseBothParticleSystems()
+        {
+            MethodInfo spawn = RuntimeType("VfxEffects").GetMethod("SpawnAsteroidExplosion");
+            spawn.Invoke(null, new object[] { Vector3.zero });
+            GameObject first = GameObject.Find("AsteroidExplosionVFX");
+            Assert.That(first, Is.Not.Null);
+            spawn.Invoke(null, new object[] { Vector3.right });
+            GameObject[] active = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)
+                .Where(t => t.name == "AsteroidExplosionVFX").Select(t => t.gameObject).ToArray();
+            Assert.That(active.Length, Is.EqualTo(2));
+            yield return new WaitForSeconds(1.4f);
+            Assert.That(active.All(root => root != null && !root.activeSelf), Is.True);
+            Vector3 next = new Vector3(2f, 1f, 0f);
+            spawn.Invoke(null, new object[] { next });
+            GameObject reused = GameObject.Find("AsteroidExplosionVFX");
+            Assert.That(active, Does.Contain(reused));
+            Assert.That(reused.transform.position, Is.EqualTo(next));
+            ParticleSystem[] particles = reused.GetComponentsInChildren<ParticleSystem>();
+            Assert.That(particles.Length, Is.EqualTo(2));
+            Assert.That(particles.All(system => system.isPlaying), Is.True);
+        }
+
         [TestCase(1, 2f)]
         [TestCase(3, 1.8f)]
         [TestCase(5, 1.6f)]
@@ -377,6 +438,10 @@ namespace OrbitalLimit.Tests.PlayMode
             GameObject settings = Field<GameObject>(pause, "settingsCard");
             Assert.That(settings.activeInHierarchy, Is.True);
             Slider slider = settings.GetComponentsInChildren<Slider>().Single(s => s.transform.parent.name == "МУЗЫКАRow");
+            Slider effects = settings.GetComponentsInChildren<Slider>().Single(s => s.transform.parent.name == "ЗВУКИRow");
+            effects.value = effects.value > 0.5f ? 0.25f : 0.75f;
+            Assert.That(Field<float>(Find("AudioManager"), "sfxVolume"), Is.EqualTo(effects.value));
+            Assert.That(PlayerPrefs.GetFloat("SfxVolume"), Is.EqualTo(effects.value));
             slider.value = 0.42f;
             Assert.That(music.volume, Is.EqualTo(0.42f).Within(0.001f));
             Assert.That(music.isPlaying, Is.False);

@@ -19,6 +19,15 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip gameOverSound;
     [SerializeField] private AudioClip pickupSound;
 
+    private float sfxVolume;
+
+    internal void SetSfxVolume(float value) => sfxVolume = value;
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -28,6 +37,7 @@ public class AudioManager : MonoBehaviour
         }
 
         Instance = this;
+        SetSfxVolume(PlayerPrefs.GetFloat(SfxVolumeKey, 1f));
         SetMusicVolume(PlayerPrefs.GetFloat(MusicVolumeKey, 1f));
     }
 
@@ -80,6 +90,6 @@ public class AudioManager : MonoBehaviour
         if (clip == null || audioSource == null)
             return;
 
-        audioSource.PlayOneShot(clip, PlayerPrefs.GetFloat(SfxVolumeKey, 1f));
+        audioSource.PlayOneShot(clip, sfxVolume);
     }
 }

@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public static class VfxEffects
@@ -6,10 +8,14 @@ public static class VfxEffects
 
     public static void SpawnAsteroidExplosion(Vector3 position)
     {
+        GameManager manager = GameManager.Instance;
+        if (manager != null && manager.isActiveAndEnabled && manager.Explosions.TryPlay(position))
+            return;
+
         GameObject root = new GameObject("AsteroidExplosionVFX");
         root.transform.position = position;
 
-        CreateParticleBurst(
+        ParticleSystem sparks = CreateParticleBurst(
             root.transform,
             "Rock Sparks",
             new Color(1f, 0.72f, 0.22f, 1f),
@@ -21,7 +27,7 @@ public static class VfxEffects
             0.18f
         );
 
-        CreateParticleBurst(
+        ParticleSystem dust = CreateParticleBurst(
             root.transform,
             "Dust Ring",
             new Color(0.7f, 0.55f, 0.42f, 0.8f),
@@ -33,7 +39,52 @@ public static class VfxEffects
             0.36f
         );
 
-        Object.Destroy(root, 1.2f);
+        if (manager != null && manager.isActiveAndEnabled)
+            manager.StartCoroutine(manager.Explosions.Recycle(root, sparks, dust));
+        else
+            Object.Destroy(root, 1.2f);
+    }
+
+    // Owned by the scene manager. Never interrupt a burst to make room for a new one.
+    internal sealed class ExplosionPool
+    {
+        private const int Capacity = 4;
+        private readonly Stack<(GameObject root, ParticleSystem sparks, ParticleSystem dust)> idle = new(Capacity);
+        private readonly WaitForSeconds lifetime = new(1.2f);
+
+        internal bool TryPlay(Vector3 position)
+        {
+            while (idle.Count > 0)
+            {
+                var burst = idle.Pop();
+                if (burst.root == null) continue;
+
+                burst.root.transform.position = position;
+                burst.root.SetActive(true);
+                burst.sparks.Play();
+                burst.dust.Play();
+                GameManager.Instance.StartCoroutine(Recycle(burst.root, burst.sparks, burst.dust));
+                return true;
+            }
+            return false;
+        }
+
+        internal IEnumerator Recycle(GameObject root, ParticleSystem sparks, ParticleSystem dust)
+        {
+            yield return lifetime;
+            if (root == null) yield break;
+
+            if (idle.Count >= Capacity)
+            {
+                Object.Destroy(root);
+                yield break;
+            }
+
+            sparks.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            dust.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            root.SetActive(false);
+            idle.Push((root, sparks, dust));
+        }
     }
 
     public static void SpawnBonusPickup(Vector3 position)
@@ -68,7 +119,7 @@ public static class VfxEffects
         Object.Destroy(root, 1f);
     }
 
-    private static void CreateParticleBurst(
+    private static ParticleSystem CreateParticleBurst(
         Transform parent,
         string name,
         Color startColor,
@@ -146,6 +197,7 @@ public static class VfxEffects
         );
 
         particles.Play();
+        return particles;
     }
 
     private static Material GetParticleMaterial()

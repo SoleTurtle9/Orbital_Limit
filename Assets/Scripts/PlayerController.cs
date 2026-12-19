@@ -25,6 +25,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private int maxHealth = 100;
 
     private Rigidbody2D rb;
+    private Collider2D[] shipColliders;
     private float rotationInput;
     private float thrustInput;
     private float shootTimer;
@@ -42,6 +43,7 @@ public class PlayerController : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        shipColliders = GetComponentsInChildren<Collider2D>();
         currentHealth = maxHealth;
         currentShootInterval = shootInterval;
     }
@@ -90,22 +92,18 @@ public class PlayerController : MonoBehaviour
 
     private void HandleMovement()
     {
-        Vector2 forward = transform.up;
-
-        if (thrustInput > 0)
+        if (thrustInput != 0f)
         {
-            rb.AddForce(forward * thrustInput * acceleration);
-        }
-        else if (thrustInput < 0)
-        {
+            Vector2 forward = transform.up;
             rb.AddForce(forward * thrustInput * acceleration);
         }
 
         rb.linearDamping = drag;
 
-        if (rb.linearVelocity.magnitude > maxSpeed)
+        Vector2 velocity = rb.linearVelocity;
+        if (velocity.magnitude > maxSpeed)
         {
-            rb.linearVelocity = rb.linearVelocity.normalized * maxSpeed;
+            rb.linearVelocity = velocity.normalized * maxSpeed;
         }
     }
 
@@ -154,7 +152,7 @@ public class PlayerController : MonoBehaviour
         Bullet bullet = laser.GetComponent<Bullet>();
         if (bullet != null)
         {
-            bullet.IgnoreOwnerCollisions(gameObject);
+            bullet.IgnoreColliders(shipColliders);
         }
     }
 
